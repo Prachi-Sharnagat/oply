@@ -88,6 +88,7 @@ export const TOOLS = [
   t("pdfmerge", "PDF merge", "Combine multiple PDFs in the order you choose.", "PDF", "a+b", "pdf", "join combine"),
   t("pdfunlock", "Unlock PDF", "Remove a PDF password or restrictions using a password you know.", "PDF", "key", "pdf", "decrypt password"),
   t("pdfmeta", "PDF metadata remover", "Inspect and remove PDF metadata before sharing.", "PDF", "meta", "pdf", "privacy author xmp"),
+  t("pdfcompress", "Compress PDF", "Shrink a PDF by recompressing its photos, without uploading it.", "PDF", "-kb", "pdf", "shrink reduce size smaller email upload"),
   t("pdfsplit", "PDF split & extract", "Pick pages from a PDF or split it into single pages.", "PDF", "a|b", "pdf", "pages separate"),
   t("pdfwatermark", "Watermark PDF", "Add a centered or tiled text watermark to selected PDF pages.", "PDF", "Aa", "pdf", "stamp draft copy confidential"),
   t("img2pdf", "Images to PDF", "Turn a collection of JPG or PNG images into one PDF.", "PDF", "2pdf", "pdf", "photos scan"),

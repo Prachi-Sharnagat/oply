@@ -1,5 +1,75 @@
-import { $, esc, loadScript, download, copyButton, io, pane } from "./common.js";
+import { $, esc, fmt, loadScript, download, copyButton, io, pane } from "./common.js";
 const lib = () => loadScript("vendor/pdf-lib.min.js", "PDFLib");
+const COMPRESS_PRESETS = { light: [0.85, 2400], balanced: [0.7, 1600], strong: [0.5, 1200] };
+// Re-encodes plain RGB/Gray JPEG images; text, vectors and other images are left as they are.
+// shortcut: runs on the main thread, move to a Worker with OffscreenCanvas if large files stall the UI.
+async function compressPdf(bytes, [quality, max]) {
+  const { PDFDocument, PDFName, PDFNumber, PDFRawStream } = await lib();
+  const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
+  const name = (dict, key) => dict.get(PDFName.of(key))?.toString();
+  for (const [ref, obj] of pdf.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream)) continue;
+    const d = obj.dict;
+    if (name(d, "Subtype") !== "/Image" || name(d, "Filter") !== "/DCTDecode") continue;
+    if (!["/DeviceRGB", "/DeviceGray"].includes(name(d, "ColorSpace"))) continue;
+    if (["SMask", "Mask", "Decode", "ImageMask"].some((k) => d.has(PDFName.of(k)))) continue;
+    let bitmap;
+    try {
+      // PDF viewers ignore EXIF orientation, so keep the stored pixel order.
+      bitmap = await createImageBitmap(new Blob([obj.contents], { type: "image/jpeg" }), { imageOrientation: "none" });
+    } catch { continue; }
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", quality));
+    if (!blob || blob.size >= obj.contents.length) continue;
+    const dict = d.clone(pdf.context);
+    dict.set(PDFName.of("Width"), PDFNumber.of(canvas.width));
+    dict.set(PDFName.of("Height"), PDFNumber.of(canvas.height));
+    dict.set(PDFName.of("ColorSpace"), PDFName.of("DeviceRGB")); // canvas always writes RGB JPEGs
+    dict.set(PDFName.of("BitsPerComponent"), PDFNumber.of(8));
+    dict.delete(PDFName.of("DecodeParms"));
+    pdf.context.assign(ref, PDFRawStream.of(dict, new Uint8Array(await blob.arrayBuffer())));
+  }
+  return { bytes: await pdf.save({ useObjectStreams: true }), pages: pdf.getPageCount() };
+}
+const pdfcompress = {
+  id: "pdfcompress",
+  name: "Compress PDF",
+  desc: "Shrink a PDF by recompressing its photos, without uploading it.",
+  category: "PDF",
+  icon: "▧",
+  render(root) {
+    root.innerHTML = `<div class="stack"><div class="field"><label for="pdfcompress-file">Choose a PDF</label><input id="pdfcompress-file" type="file" accept="application/pdf,.pdf"></div><div class="field"><label for="pdfcompress-preset">Compression</label><select id="pdfcompress-preset"><option value="light">Light (best quality)</option><option value="balanced" selected>Balanced</option><option value="strong">Strong (smallest file)</option></select></div><div><button id="pdfcompress-run" class="button primary">Compress PDF</button></div><div id="pdfcompress-result" class="notice" role="status">Choose a PDF to get started.</div><p class="hint">Only JPEG photos are recompressed. Text stays text and pages are unchanged.</p><div id="pdfcompress-error" class="error" role="status"></div></div>`;
+    const run = $(root, "#pdfcompress-run"), result = $(root, "#pdfcompress-result"), error = $(root, "#pdfcompress-error");
+    run.onclick = async () => {
+      const file = $(root, "#pdfcompress-file").files[0];
+      if (!file) { error.textContent = "Choose a PDF first."; return; }
+      run.disabled = true; error.textContent = ""; result.textContent = "Compressing PDF…";
+      const base = file.name.replace(/\.pdf$/i, "");
+      try {
+        const original = new Uint8Array(await file.arrayBuffer());
+        const { bytes, pages } = await compressPdf(original, COMPRESS_PRESETS[$(root, "#pdfcompress-preset").value]);
+        if (bytes.length >= original.length) {
+          result.innerHTML = `This PDF could not be made smaller (${fmt(original.length)}). <button class="button small" id="pdfcompress-download">Download original</button>`;
+          $(root, "#pdfcompress-download").onclick = () => download(original, file.name, "application/pdf");
+        } else {
+          const saved = Math.round((1 - bytes.length / original.length) * 100);
+          result.innerHTML = `${fmt(original.length)} → ${fmt(bytes.length)} (${saved}% smaller, ${pages} page${pages === 1 ? "" : "s"}). <button class="button small" id="pdfcompress-download">Download compressed PDF</button>`;
+          $(root, "#pdfcompress-download").onclick = () => download(bytes, `${base}-compressed.pdf`, "application/pdf");
+        }
+      } catch (e) {
+        result.textContent = "No PDF created.";
+        error.textContent = /encrypt/i.test(e.message || "") ? "This PDF is encrypted. Use the Unlock PDF tool first." : "Could not read this PDF. Check that it is valid.";
+      } finally {
+        run.disabled = false;
+      }
+    };
+  },
+};
 const pdfunlock = {
   id: "pdfunlock",
   name: "Unlock PDF",
@@ -465,4 +535,4 @@ const ocr = {
     };
   },
 };
-export const pdfTools = [pdfmerge, pdfsplit, pdfwatermark, pdfunlock, pdfmeta, img2pdf, ocr];
+export const pdfTools = [pdfmerge, pdfsplit, pdfcompress, pdfwatermark, pdfunlock, pdfmeta, img2pdf, ocr];
