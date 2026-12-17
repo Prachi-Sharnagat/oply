@@ -90,6 +90,7 @@ export const TOOLS = [
   t("pdfmeta", "PDF metadata remover", "Inspect and remove PDF metadata before sharing.", "PDF", "meta", "pdf", "privacy author xmp"),
   t("pdfcompress", "Compress PDF", "Shrink a PDF by recompressing its photos, without uploading it.", "PDF", "-kb", "pdf", "shrink reduce size smaller email upload"),
   t("pdfsplit", "PDF split & extract", "Pick pages from a PDF or split it into single pages.", "PDF", "a|b", "pdf", "pages separate"),
+  t("pdforganize", "Organize PDF pages", "Reorder, rotate and delete the pages of a PDF.", "PDF", "1↕2", "pdf", "rotate reorder delete remove rearrange"),
   t("pdfwatermark", "Watermark PDF", "Add a centered or tiled text watermark to selected PDF pages.", "PDF", "Aa", "pdf", "stamp draft copy confidential"),
   t("img2pdf", "Images to PDF", "Turn a collection of JPG or PNG images into one PDF.", "PDF", "2pdf", "pdf", "photos scan"),
   t("ocr", "Image to text OCR", "Extract English text from an image on your device.", "PDF", "[a]", "pdf", "scan recognize recognise"),

@@ -8,6 +8,7 @@
 // rejected.
 
 // The home page and the 69 tool ids from site/js/tools.js. A test keeps this
+// The home page and the 69 tool ids from site/js/tools.js. A test keeps this
 // list identical to the catalogue.
 export const ROUTES = [
   "home",
@@ -15,7 +16,7 @@ export const ROUTES = [
   "json", "base64", "jwt", "regex", "uuid", "urlcodec", "timestamp", "qr", "cron", "chmod", "cidr", "alternatives", "aicrawlers", "actionscheck", "dmarc", "pqcheck", "tfsecrets", "headers",
   "password", "hash", "fingerprint", "notes", "exif", "hiddenchars", "redact", "mcpcheck", "harclean", "agentperms", "keycheck", "trackleak", "hiddenprompt",
   "imgcompress", "whiteboard", "colorpicker",
-  "pdfmerge", "pdfsplit", "pdfcompress", "pdfwatermark", "pdfunlock", "pdfmeta", "img2pdf", "ocr",
+  "pdfmerge", "pdfsplit", "pdforganize", "pdfcompress", "pdfwatermark", "pdfunlock", "pdfmeta", "img2pdf", "ocr",
   "units", "numbase", "csvjson", "salary", "sunmoon",
   "lb", "lru", "ring", "tokenizer", "tcp", "dnswalk", "sortrace", "ratelimit", "raft", "gitgraph", "bloom",
   "easing", "tone", "breathe",
