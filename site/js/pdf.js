@@ -734,4 +734,3 @@ const ocr = {
   },
 };
 export const pdfTools = [pdfmerge, pdfsplit, pdforganize, pdfcompress, pdfwatermark, pdfunlock, pdfmeta, img2pdf, ocr];
-export const pdfTools = [pdfmerge, pdfsplit, pdftext, pdfwatermark, pdfunlock, pdfmeta, img2pdf, ocr];
