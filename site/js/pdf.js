@@ -410,6 +410,107 @@ const pdforganize = {
   },
 };
 
+const pdfjs = () =>
+  import("../vendor/pdfjs/pdf.min.js").then((m) => {
+    m.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdfjs/pdf.worker.min.js", import.meta.url).href;
+    return m;
+  });
+// Rebuild reading order from PDF.js text items: items on the same baseline form a line,
+// lines run top to bottom, and a gap of more than two line heights becomes a blank line.
+// shortcut: multi-column layouts interleave columns line by line; split by x clusters if users ask.
+function pageText(items) {
+  const lines = [];
+  for (const it of items) {
+    if (!it.str.trim()) continue;
+    const [, , , d, x, y] = it.transform;
+    const h = Math.abs(d) || it.height || 10;
+    let line = lines.find((l) => Math.abs(l.y - y) < Math.min(l.h, h) / 2);
+    if (!line) lines.push((line = { y, h, items: [] }));
+    line.items.push({ x, end: x + it.width, str: it.str });
+  }
+  lines.sort((a, b) => b.y - a.y);
+  return lines
+    .map((l, i) => {
+      l.items.sort((a, b) => a.x - b.x);
+      let out = "";
+      let end = null;
+      for (const it of l.items) {
+        if (end !== null && it.x - end > l.h * 0.15 && !/\s$/.test(out) && !/^\s/.test(it.str)) out += " ";
+        out += it.str;
+        end = it.end;
+      }
+      const gap = i ? lines[i - 1].y - l.y : 0;
+      return (gap > l.h * 2 ? "\n" : "") + out.trimEnd();
+    })
+    .join("\n");
+}
+const pdftext = {
+  id: "pdftext",
+  name: "PDF to text",
+  desc: "Pull the text out of a PDF to copy, search or save as .txt.",
+  category: "PDF",
+  icon: "▤",
+  render(root) {
+    root.innerHTML = `<div class="stack"><div class="field"><label for="pdftext-file">Choose a PDF</label><input id="pdftext-file" type="file" accept="application/pdf,.pdf"></div><div class="field"><label for="pdftext-ranges">Pages</label><input id="pdftext-ranges" placeholder="e.g. 1-3,7 (blank means all)"></div><label class="check"><input type="checkbox" id="pdftext-sep" checked> Mark where each page starts (--- Page N ---)</label><div><button id="pdftext-run" class="button primary">Extract text</button></div><div id="pdftext-result" class="notice" role="status">Choose a PDF to get started.</div><div id="pdftext-error" class="error" role="status"></div><div class="field"><div class="output-head"><label for="pdftext-output">Text</label><div class="button-group">${copyButton("pdftext-output")}<button type="button" id="pdftext-download" class="button small">Download .txt</button></div></div><textarea id="pdftext-output" readonly placeholder="Extracted text will appear here."></textarea></div></div>`;
+    let task = null;
+    let name = "oply-text";
+    $(root, "#pdftext-download").onclick = () => {
+      const text = $(root, "#pdftext-output").value;
+      if (text) download(text, `${name}.txt`, "text/plain;charset=utf-8");
+      else $(root, "#pdftext-error").textContent = "Extract some text first.";
+    };
+    $(root, "#pdftext-run").onclick = async () => {
+      const file = $(root, "#pdftext-file").files[0];
+      if (!file) {
+        $(root, "#pdftext-error").textContent = "Choose a PDF first.";
+        return;
+      }
+      const b = $(root, "#pdftext-run");
+      const result = $(root, "#pdftext-result");
+      b.disabled = true;
+      $(root, "#pdftext-error").textContent = "";
+      $(root, "#pdftext-output").value = "";
+      result.textContent = "Reading PDF…";
+      try {
+        const { getDocument } = await pdfjs();
+        task = getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+        const doc = await task.promise;
+        const indices = parseRanges($(root, "#pdftext-ranges").value, doc.numPages);
+        const sep = $(root, "#pdftext-sep").checked;
+        const parts = [];
+        const empty = [];
+        for (const i of indices) {
+          result.textContent = `Reading page ${i + 1} of ${doc.numPages}…`;
+          const text = pageText((await (await doc.getPage(i + 1)).getTextContent()).items);
+          if (!text) empty.push(i + 1);
+          parts.push(sep ? `--- Page ${i + 1} ---\n${text}` : text);
+        }
+        name = file.name.replace(/\.pdf$/i, "") || "oply-text";
+        $(root, "#pdftext-output").value = parts.join("\n\n").trim();
+        const n = indices.length;
+        result.innerHTML =
+          `Extracted text from ${n} page${n === 1 ? "" : "s"}.` +
+          (empty.length
+            ? ` <span id="pdftext-scanned">No text found on page${empty.length === 1 ? "" : "s"} ${empty.join(", ")}. ${empty.length === 1 ? "It is" : "They are"} probably scanned images: save the page as an image and try <a href="#/tool/ocr">Image to text OCR</a>.</span>`
+            : "");
+      } catch (e) {
+        result.textContent = "No text extracted.";
+        const err = $(root, "#pdftext-error");
+        if (e?.name === "PasswordException")
+          err.innerHTML = `This PDF is password-protected. Remove the password with <a href="#/tool/pdfunlock">Unlock PDF</a>, then try again.`;
+        else
+          err.textContent = /^(Use ranges|Pages must)/.test(e?.message || "")
+            ? e.message
+            : "Could not read this PDF. Check that the file is valid and try again.";
+      } finally {
+        task?.destroy();
+        task = null;
+        b.disabled = false;
+      }
+    };
+    return () => task?.destroy();
+  },
+};
 function drawWatermark(page, text, { font, size, color, opacity, rotate, tiled }) {
   const { x, y, width, height } = page.getCropBox();
   const radians = rotate.angle * Math.PI / 180;
@@ -632,4 +733,4 @@ const ocr = {
     };
   },
 };
-export const pdfTools = [pdfmerge, pdfsplit, pdforganize, pdfcompress, pdfwatermark, pdfunlock, pdfmeta, img2pdf, ocr];
+export const pdfTools = [pdfmerge, pdfsplit, pdforganize, pdfcompress, pdftext, pdfwatermark, pdfunlock, pdfmeta, img2pdf, ocr];

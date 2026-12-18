@@ -419,6 +419,24 @@ t('pdfunlock', async p => {
 });
 t('pdfmerge', async p => { await p.setInputFiles('#pdfmerge-files',[path.join(FX,'a.pdf'),path.join(FX,'b.pdf')]); const [d]=await Promise.all([p.waitForEvent('download').catch(()=>null), click(p,'pdfmerge-run')]); await p.waitForTimeout(800); has(await txt(p,'pdfmerge-result'),'5'); if(d){await d.saveAs('/tmp/merged.pdf'); has(fs.readFileSync('/tmp/merged.pdf','latin1').slice(0,5),'%PDF');} });
 t('pdfsplit', async p => { await p.setInputFiles('#pdfsplit-file', path.join(FX,'a.pdf')); await fill(p,'pdfsplit-ranges','1-2'); await Promise.all([p.waitForEvent('download').catch(()=>null), click(p,'pdfsplit-run')]); await p.waitForTimeout(800); has(await txt(p,'pdfsplit-result'),'2'); });
+t('pdftext', async p => {
+  const out = () => val(p, 'pdftext-output');
+  const run = async () => { await click(p, 'pdftext-run'); await p.waitForFunction(() => !document.querySelector('#pdftext-run').disabled && !/Reading/.test(document.querySelector('#pdftext-result').textContent)); };
+  await p.setInputFiles('#pdftext-file', path.join(FX, 'text.pdf')); await run();
+  // "world" is drawn before "Hello" in the fixture, so this checks x ordering; the big y jumps become blank lines.
+  eq(await out(), '--- Page 1 ---\nQuarterly report\n\nHello world\nSecond line\n\nNew paragraph\n\n--- Page 2 ---\nPage two text\n\n--- Page 3 ---\n\n\n--- Page 4 ---\nPage four text', 'all pages');
+  has(await txt(p, 'pdftext-result'), 'No text found on page 3'); eq(await p.locator('#pdftext-scanned a').getAttribute('href'), '#/tool/ocr', 'OCR link');
+  await fill(p, 'pdftext-ranges', '2,4'); await p.uncheck('#pdftext-sep'); await run();
+  eq(await out(), 'Page two text\n\nPage four text', 'range without separators');
+  eq(await p.locator('#pdftext-scanned').count(), 0, 'no OCR hint when every page has text');
+  const [d] = await Promise.all([p.waitForEvent('download'), click(p, 'pdftext-download')]);
+  eq(d.suggestedFilename(), 'text.txt'); eq(fs.readFileSync(await d.path(), 'utf8'), 'Page two text\n\nPage four text', 'downloaded text');
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']); await p.click('[data-copy=pdftext-output]');
+  eq((await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'), 'Page two text\n\nPage four text', 'copied text');
+  await fill(p, 'pdftext-ranges', '9'); await run(); has(await txt(p, 'pdftext-error'), 'Pages must be between 1 and 4');
+  await fill(p, 'pdftext-ranges', ''); await p.setInputFiles('#pdftext-file', path.join(FX, 'locked.pdf')); await run();
+  eq(await p.locator('#pdftext-error a').getAttribute('href'), '#/tool/pdfunlock', 'Unlock PDF link'); eq(await out(), '', 'no text from a locked PDF');
+});
 t('pdfcompress', async p => {
   const { PDFDocument, PDFArray, decodePDFRawStream } = require('../site/vendor/pdf-lib.min.js');
   const requests = []; const origin = new URL(p.url()).origin;
