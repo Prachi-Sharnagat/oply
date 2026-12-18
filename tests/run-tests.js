@@ -419,6 +419,27 @@ t('pdfunlock', async p => {
 });
 t('pdfmerge', async p => { await p.setInputFiles('#pdfmerge-files',[path.join(FX,'a.pdf'),path.join(FX,'b.pdf')]); const [d]=await Promise.all([p.waitForEvent('download').catch(()=>null), click(p,'pdfmerge-run')]); await p.waitForTimeout(800); has(await txt(p,'pdfmerge-result'),'5'); if(d){await d.saveAs('/tmp/merged.pdf'); has(fs.readFileSync('/tmp/merged.pdf','latin1').slice(0,5),'%PDF');} });
 t('pdfsplit', async p => { await p.setInputFiles('#pdfsplit-file', path.join(FX,'a.pdf')); await fill(p,'pdfsplit-ranges','1-2'); await Promise.all([p.waitForEvent('download').catch(()=>null), click(p,'pdfsplit-run')]); await p.waitForTimeout(800); has(await txt(p,'pdfsplit-result'),'2'); });
+t('pdfcompress', async p => {
+  const { PDFDocument, PDFArray, decodePDFRawStream } = require('../site/vendor/pdf-lib.min.js');
+  const requests = []; const origin = new URL(p.url()).origin;
+  const onRequest = req => { if (new URL(req.url()).origin !== origin) requests.push(req.url()); }; p.on('request', onRequest);
+  const fixture = path.join(FX, 'big-photo.pdf');
+  await p.setInputFiles('#pdfcompress-file', fixture);
+  await click(p, 'pdfcompress-run'); await p.waitForSelector('#pdfcompress-download');
+  has(await txt(p, 'pdfcompress-result'), '% smaller');
+  const [d] = await Promise.all([p.waitForEvent('download'), click(p, 'pdfcompress-download')]);
+  eq(d.suggestedFilename(), 'big-photo-compressed.pdf');
+  const before = fs.readFileSync(fixture), after = fs.readFileSync(await d.path());
+  if (after.length >= before.length) throw Error(`not smaller: ${before.length} -> ${after.length}`);
+  const a = await PDFDocument.load(before), b = await PDFDocument.load(after);
+  eq(b.getPageCount(), a.getPageCount(), 'page count');
+  const ops = pdf => pdf.getPages().map(pg => { const c = pg.node.Contents(); return (c instanceof PDFArray ? c.asArray() : [c]).map(s => Buffer.from(decodePDFRawStream(pdf.context.lookup(s)).decode()).toString('latin1')).join(''); }).join('|');
+  eq(ops(b), ops(a), 'page content (text) unchanged');
+  await p.setInputFiles('#pdfcompress-file', path.join(FX, 'locked.pdf'));
+  await click(p, 'pdfcompress-run'); await p.waitForSelector('#pdfcompress-error:not(:empty)');
+  has(await txt(p, 'pdfcompress-error'), 'encrypted');
+  p.off('request', onRequest); eq(requests.length, 0, 'external requests');
+});
 t('pdfwatermark', async p => {
   const { PDFDocument, PDFArray, decodePDFRawStream } = require('../site/vendor/pdf-lib.min.js');
   await p.waitForFunction(() => !!navigator.serviceWorker.controller);
