@@ -158,6 +158,20 @@ t('mcpcheck', async p => {
   await fill(p, 'mcpcheck-input', '{"mcpServers": {'); await p.waitForTimeout(400); has(await txt(p, 'mcpcheck-summary'), 'not valid JSON');
   await fill(p, 'mcpcheck-input', '{"theme": "dark"}'); await p.waitForTimeout(400); has(await txt(p, 'mcpcheck-summary'), 'No MCP servers found');
   await click(p, 'mcpcheck-sample'); await p.waitForTimeout(200); has(await txt(p, 'mcpcheck-summary'), '6 servers'); });
+t('httpstatus', async p => {
+  const table = p.locator('#httpstatus-table').evaluate(e => e.closest('table').innerText);
+  await fill(p,'httpstatus-search','429'); await p.waitForTimeout(250);
+  has(await table, 'Too Many Requests');
+  has(await txt(p,'httpstatus-summary'), '1 of 62 codes');
+  await fill(p,'httpstatus-search','not found'); await p.waitForTimeout(250);
+  has(await table, '404');
+  await fill(p,'httpstatus-search','rate limit'); await p.waitForTimeout(250);
+  has(await table, '429');
+  await fill(p,'httpstatus-search',''); await p.waitForTimeout(250);
+  const body = await table;
+  for (const s of ['100','Continue','200','OK','I\'m a teapot','Too Many Requests','511','Network Authentication Required']) has(body, s, 'all codes');
+  has(await txt(p,'httpstatus-summary'), 'All 62 codes');
+});
 t('timezones', async p => {
   // 01:30 UTC is just after Europe's DST jump (2026-03-29 01:00 UTC): Berlin
   // is already CEST (UTC+02:00), New York is on EDT and lands on the day before.
