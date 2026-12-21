@@ -172,6 +172,23 @@ t('httpstatus', async p => {
   for (const s of ['100','Continue','200','OK','I\'m a teapot','Too Many Requests','511','Network Authentication Required']) has(body, s, 'all codes');
   has(await txt(p,'httpstatus-summary'), 'All 62 codes');
 });
+t('timezones', async p => {
+  // 01:30 UTC is just after Europe's DST jump (2026-03-29 01:00 UTC): Berlin
+  // is already CEST (UTC+02:00), New York is on EDT and lands on the day before.
+  await fill(p,'tz-when','2026-03-29T01:30');
+  await fill(p,'tz-source','UTC'); await p.waitForTimeout(150);
+  await fill(p,'tz-target','Europe/Berlin'); await click(p,'tz-add');
+  await fill(p,'tz-target','America/New_York'); await click(p,'tz-add');
+  await p.waitForTimeout(200);
+  const out = await p.locator('#tz-rows').innerText();
+  has(out,'03:30'); has(out,'21:30'); has(out,'previous day');
+  has(out,'UTC+02:00'); has(out,'UTC-04:00');
+  const copy = await p.locator('#tz-copy').inputValue();
+  has(copy,'01:30 UTC = 03:30 Europe/Berlin'); has(copy,'01:30 UTC = 21:30 America/New_York');
+  await click(p,'tz-add'); // no-op without input
+  await fill(p,'tz-target','Not/AZone'); await click(p,'tz-add'); await p.waitForTimeout(150);
+  has(await txt(p,'tz-status'),'not a recognized time zone');
+});
 t('harclean', async p => {
   // a made-up capture; the token-shaped values are put together here so the repo holds none
   const jwt = 'eyJhbGciOiJIUzI1NiJ9' + '.eyJzdWIiOiIxMjM0In0' + '.c2lnbmF0dXJlLW5vdC1yZWFs';
@@ -610,6 +627,7 @@ t('regex', async p => { await fill(p,'regex-pattern','(\\d+)-(\\w+)'); await fil
   await fill(p,'regex-pattern','(a+)+$'); await fill(p,'regex-text','a'.repeat(30000)+'!'); await p.waitForFunction(() => document.querySelector('#regex-output').value.includes('Pattern took too long'), null, {timeout:5000}); });
 t('uuid', async p => { await fill(p,'uuid-count','5'); await click(p,'uuid-generate'); const l=(await txt(p,'uuid-output')).trim().split(/\s+/); eq(l.length,5); if(!l.every(u=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(u))) throw new Error('bad uuid '+l[0]); });
 t('urlcodec', async p => { const ta = p.locator('[data-testid=tool-urlcodec] textarea, [data-testid=tool-urlcodec] input[type=text]').first(); await ta.fill('a b&c=d/é'); const b = p.locator('[data-testid=tool-urlcodec] button').filter({hasText:/encode/i}).first(); await b.click(); const all = await p.locator('[data-testid=tool-urlcodec]').evaluate(e=>[...e.querySelectorAll('textarea,input')].map(x=>x.value).join('|')+e.textContent); has(all,'a%20b%26c%3Dd%2F%C3%A9'); });
+t('entities', async p => { await fill(p,'entities-input','<Hello & "world">'); await click(p,'entities-encode'); eq((await txt(p,'entities-output')).trim(),'&lt;Hello &amp; &quot;world&quot;&gt;'); await fill(p,'entities-input','&lt;Hello &amp; &quot;world&quot;&gt;'); await click(p,'entities-decode'); eq((await txt(p,'entities-output')).trim(),'<Hello & "world">'); await fill(p,'entities-input','&#65; &#x41; &copy;'); await click(p,'entities-decode'); eq((await txt(p,'entities-output')).trim(),'A A ©'); });
 t('timestamp', async p => { await fill(p,'ts-input','1700000000'); await p.waitForTimeout(300); has(await txt(p,'ts-output'),'2023-11-14T22:13:20'); });
 t('qr', async p => { await fill(p,'qr-input','https://example.org/test'); await p.waitForTimeout(400); const ok = await p.locator('#qr-canvas').evaluate(e => { if (e.tagName==='CANVAS'){const d=e.getContext('2d').getImageData(0,0,e.width,e.height).data; let dark=0; for(let i=0;i<d.length;i+=4) if(d[i]<80) dark++; return dark>200;} return e.innerHTML.length>200; }); if(!ok) throw new Error('qr empty'); });
 t('diff', async p => { await fill(p,'diff-a','one\ntwo\nthree'); await fill(p,'diff-b','one\n2\nthree\nfour'); await p.waitForTimeout(300); const h = await p.locator('#diff-output').innerHTML(); has(h,'two'); has(h,'four'); if(!/add|ins|plus/i.test(h)||!/del|rem|minus/i.test(h)) throw new Error('no add/del styling classes'); });
