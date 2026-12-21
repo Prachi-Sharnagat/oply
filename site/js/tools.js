@@ -57,6 +57,12 @@ export const TOOLS = [
   t("alternatives", "App alternatives finder", "Browse a small editorial list of free or open-source alternatives.", "Developer", "alt", "extras", "replace software"),
   t("aicrawlers", "AI crawler robots.txt checker", "See which AI training, AI search and user-request crawlers your robots.txt lets in.", "Developer", "bot", "more", "robots.txt gptbot claudebot oai-searchbot perplexitybot google-extended ai bots block training seo llm"),
   t("httpstatus", "HTTP status code reference", "Search every HTTP status code and see what it means.", "Developer", "200", "more", "http status codes 404 418 429 500 retry"),
+  t("actionscheck", "GitHub Actions workflow checker", "Find script injection, unpinned actions and risky triggers in a GitHub Actions workflow.", "Developer", "ci", "more", "github actions workflow yaml ci pull_request_target pin sha permissions github_token script injection zizmor actionlint supply chain"),
+  t("dmarc", "DMARC report viewer", "Open a DMARC aggregate report (.xml, .gz or .zip) and see who sends mail as your domain.", "Developer", "@✓", "more", "dmarc rua aggregate report xml spf dkim alignment email deliverability spoofing outlook gmail yahoo p=none quarantine reject"),
+  t("pqcheck", "Post-quantum key exchange checker", "Check that your SSH and TLS setup really uses ML-KEM post-quantum key exchange, and get the fix.", "Developer", "pq", "more", "post-quantum pqc ml-kem mlkem768x25519 x25519mlkem768 kyber ssh kexalgorithms sshd_config ssh_config nginx ssl_ecdh_curve apache haproxy caddy traefik openssl tls 1.3 harvest now decrypt later quantum"),
+  t("tfsecrets", "Terraform state secret finder", "Find the passwords, keys and tokens stored in a Terraform state or plan file, and get a rotation list.", "Developer", "tf", "more", "terraform tfstate terraform.tfstate state file plan json terraform show -json hcp terraform cloud tfe breach rotate secrets sensitive aws_iam_access_key random_password tls_private_key opentofu credentials leak"),
+
+  t("headers", "Security headers checker", "Paste response headers and see what to fix in CSP, HSTS, cookies and more.", "Developer", "H!", "more2", "http response security csp hsts cookie cors policy"),
 
   // Privacy
   t("password", "Password generator", "Create a strong, random password in a few clicks.", "Privacy", "***", "privacy", "secure passphrase"),
@@ -67,15 +73,28 @@ export const TOOLS = [
   t("hiddenchars", "Hidden character scanner", "Find invisible characters and hidden instructions in prompts and agent rule files.", "Privacy", "⍰", "more", "zero width unicode tag bidi prompt injection agents.md claude.md cursorrules homoglyph"),
   t("redact", "Image redactor", "Black out or pixelate private parts of a screenshot, then save a clean copy.", "Privacy", "▇", "more", "censor blur hide screenshot pixelate black box"),
   t("mcpcheck", "MCP config checker", "Check an MCP config for plaintext secrets, unpinned packages and risky servers.", "Privacy", "mcp", "more", "mcp.json claude desktop cursor vscode agent server token secret npx uvx supply chain audit lint"),
+  t("harclean", "HAR file sanitizer", "Remove cookies, tokens and passwords from a HAR file before you send it to support.", "Privacy", "har", "more", "har network log devtools export cookies bearer token jwt session redact scrub sanitize support"),
+  t("agentperms", "Claude Code permissions checker", "Find secrets saved by “don't ask again” and risky allow rules in Claude Code settings.", "Privacy", "cc", "more", "claude code settings.local.json settings.json permissions allow deny bash dont ask again secret token leak agent coding agent allowedtools"),
+  t("keycheck", "Key & certificate checker", "Find SSH, PGP and TLS keys on P-256, Ed25519 or other algorithms you should replace now.", "Privacy", "key", "more", "ssh key pgp gpg certificate x509 pem jwk jwks p-256 ed25519 curve25519 rsa ecdsa p-384 ml-dsa post-quantum quantum fingerprint authorized_keys known_hosts nsa advisory weak key audit"),
+  t("trackleak", "Tracker leak finder", "Open a HAR file to see what a page sent to ad and analytics companies, even hidden in base64, gzip or hashes.", "Privacy", "px", "more", "tracking pixel tracker ad tag meta pixel linkedin insight tag google analytics tiktok hubspot hashed email sha256 base64 gzip har network leak file names pii third party privacy audit"),
+
+  t("hiddenprompt", "Hidden page instruction finder", "Find text in a web page that people cannot see but AI agents read.", "Privacy", "h!", "more2", "html hidden prompt injection agent instructions source unicode"),
 
   // Images
   t("imgcompress", "Image compressor & resizer", "Resize, compress, or convert an image in your browser.", "Images", "px", "images", "jpeg png webp shrink"),
+  t("imgcrop", "Crop, rotate & flip image", "Trim a photo, turn it 90° or mirror it on your device.", "Images", "⤢", "images", "square aspect ratio portrait landscape png jpeg webp"),
   t("whiteboard", "Simple whiteboard", "Sketch, erase, and save a little space for ideas.", "Images", "~", "images", "draw doodle"),
   t("colorpicker", "Color picker & converter", "Explore color values, contrast, and matching shades.", "Images", "rgb", "images", "hex hsl palette colour"),
 
   // PDF
   t("pdfmerge", "PDF merge", "Combine multiple PDFs in the order you choose.", "PDF", "a+b", "pdf", "join combine"),
+  t("pdfunlock", "Unlock PDF", "Remove a PDF password or restrictions using a password you know.", "PDF", "key", "pdf", "decrypt password"),
+  t("pdfmeta", "PDF metadata remover", "Inspect and remove PDF metadata before sharing.", "PDF", "meta", "pdf", "privacy author xmp"),
+  t("pdfcompress", "Compress PDF", "Shrink a PDF by recompressing its photos, without uploading it.", "PDF", "-kb", "pdf", "shrink reduce size smaller email upload"),
   t("pdfsplit", "PDF split & extract", "Pick pages from a PDF or split it into single pages.", "PDF", "a|b", "pdf", "pages separate"),
+  t("pdftext", "PDF to text", "Pull the text out of a PDF to copy, search or save as .txt.", "PDF", "txt", "pdf", "extract copy text layer convert txt"),
+  t("pdforganize", "Organize PDF pages", "Reorder, rotate and delete the pages of a PDF.", "PDF", "1↕2", "pdf", "rotate reorder delete remove rearrange"),
+  t("pdfwatermark", "Watermark PDF", "Add a centered or tiled text watermark to selected PDF pages.", "PDF", "Aa", "pdf", "stamp draft copy confidential"),
   t("img2pdf", "Images to PDF", "Turn a collection of JPG or PNG images into one PDF.", "PDF", "2pdf", "pdf", "photos scan"),
   t("ocr", "Image to text OCR", "Extract English text from an image on your device.", "PDF", "[a]", "pdf", "scan recognize recognise"),
 
