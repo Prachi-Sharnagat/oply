@@ -158,6 +158,23 @@ t('mcpcheck', async p => {
   await fill(p, 'mcpcheck-input', '{"mcpServers": {'); await p.waitForTimeout(400); has(await txt(p, 'mcpcheck-summary'), 'not valid JSON');
   await fill(p, 'mcpcheck-input', '{"theme": "dark"}'); await p.waitForTimeout(400); has(await txt(p, 'mcpcheck-summary'), 'No MCP servers found');
   await click(p, 'mcpcheck-sample'); await p.waitForTimeout(200); has(await txt(p, 'mcpcheck-summary'), '6 servers'); });
+t('timezones', async p => {
+  // 01:30 UTC is just after Europe's DST jump (2026-03-29 01:00 UTC): Berlin
+  // is already CEST (UTC+02:00), New York is on EDT and lands on the day before.
+  await fill(p,'tz-when','2026-03-29T01:30');
+  await fill(p,'tz-source','UTC'); await p.waitForTimeout(150);
+  await fill(p,'tz-target','Europe/Berlin'); await click(p,'tz-add');
+  await fill(p,'tz-target','America/New_York'); await click(p,'tz-add');
+  await p.waitForTimeout(200);
+  const out = await p.locator('#tz-rows').innerText();
+  has(out,'03:30'); has(out,'21:30'); has(out,'previous day');
+  has(out,'UTC+02:00'); has(out,'UTC-04:00');
+  const copy = await p.locator('#tz-copy').inputValue();
+  has(copy,'01:30 UTC = 03:30 Europe/Berlin'); has(copy,'01:30 UTC = 21:30 America/New_York');
+  await click(p,'tz-add'); // no-op without input
+  await fill(p,'tz-target','Not/AZone'); await click(p,'tz-add'); await p.waitForTimeout(150);
+  has(await txt(p,'tz-status'),'not a recognized time zone');
+});
 t('harclean', async p => {
   // a made-up capture; the token-shaped values are put together here so the repo holds none
   const jwt = 'eyJhbGciOiJIUzI1NiJ9' + '.eyJzdWIiOiIxMjM0In0' + '.c2lnbmF0dXJlLW5vdC1yZWFs';
