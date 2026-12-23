@@ -16,7 +16,7 @@ export const ROUTES = [
   "password", "hash", "fingerprint", "notes", "exif", "hiddenchars", "redact", "mcpcheck", "harclean", "agentperms", "keycheck", "trackleak", "hiddenprompt",
   "imgcompress", "imgcrop", "whiteboard", "colorpicker",
   "pdfmerge", "pdfsplit", "pdfnumber", "pdforganize", "pdfcompress", "pdftext", "pdfwatermark", "pdfunlock", "pdfmeta", "img2pdf", "ocr",
-  "units", "numbase", "csvjson", "salary", "sunmoon", "timezones",
+  "units", "numbase", "csvjson", "salary", "sunmoon", "timezones", "vcard",
   "lb", "lru", "ring", "tokenizer", "tcp", "dnswalk", "sortrace", "ratelimit", "raft", "gitgraph", "bloom",
   "easing", "tone", "breathe",
 ];
